@@ -1,0 +1,55 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.zephyra.agent'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.zephyra.agent'
+        minSdk 21
+        targetSdk 34
+    }
+
+    // v1 = the app you patch & install.  v2 = a newer build used only to TEST the update.
+    flavorDimensions 'ver'
+    productFlavors {
+        v1 {
+            dimension 'ver'
+            versionCode 1
+            versionName '1.0'
+        }
+        v2 {
+            dimension 'ver'
+            versionCode 2
+            versionName '2.0'
+        }
+    }
+
+    signingConfigs {
+        release {
+            storeFile file('../zephyra.jks')
+            storePassword 'zephyra123'
+            keyAlias 'zephyra'
+            keyPassword 'zephyra123'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
