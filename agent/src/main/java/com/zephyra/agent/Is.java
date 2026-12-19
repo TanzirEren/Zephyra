@@ -103,6 +103,7 @@ public class Is {
     static boolean chain = false;
     static final boolean[] asked = new boolean[4];
     static Runnable rowsRefresh;
+    static volatile int promptedSession = -1;
 
     // ===================================================================================
     //  configuration
@@ -680,15 +681,25 @@ public class Is {
             String ver = i.getStringExtra("ver");
             if (st == PackageInstaller.STATUS_PENDING_USER_ACTION) {
                 Intent conf = i.getParcelableExtra(Intent.EXTRA_INTENT);
-                if (conf != null) {
+                int sid = i.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1);
+                // Open the system Install screen exactly ONCE per session. Two screens on the
+                // same session make one cancel and destroy the session.
+                if (conf != null && sid != promptedSession) {
+                    promptedSession = sid;
                     conf.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                     set("Tap Install to finish", -1, pkg + " v" + ver);
                     report(c, "Waiting for the user to tap Install");
-                    PendingIntent pi = PendingIntent.getActivity(c, 9, conf, PendingIntent.FLAG_UPDATE_CURRENT | immut());
-                    alert(c, "Update ready", "Tap to install v" + ver, pi, true);
-                    try {
-                        c.startActivity(conf);
-                    } catch (Throwable ignored) {
+                    boolean direct = Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(c);
+                    if (direct) {
+                        try {
+                            c.startActivity(conf);
+                        } catch (Throwable t) {
+                            direct = false;
+                        }
+                    }
+                    if (!direct) {
+                        PendingIntent pi = PendingIntent.getActivity(c, 9, conf, PendingIntent.FLAG_UPDATE_CURRENT | immut());
+                        alert(c, "Update ready", "Tap to install v" + ver, pi, false);
                     }
                 }
             } else if (st == PackageInstaller.STATUS_SUCCESS) {
